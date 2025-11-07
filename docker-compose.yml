@@ -1,0 +1,53 @@
+services:
+  # Serviço 1: O "Carteiro"
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: ino-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - robo-net
+
+  # Serviço 2: A Câmera
+  capture-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.capture
+    container_name: ino-capture
+    ports:
+      - "5001:5001"
+    # Adicione esta linha de volta! Agora ela vai funcionar.
+    devices:
+      - "/dev/video0:/dev/video0"
+    networks:
+      - robo-net
+
+  # Serviço 3: O Cérebro da IA
+  inference-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.inference
+    container_name: ino-inference
+    ports:
+      - "5002:5002"
+    environment:
+      - RABBITMQ_HOST=rabbitmq
+      - CAPTURE_SERVICE_URL=http://capture-service:5001/video_feed
+    depends_on:
+      - rabbitmq
+      - capture-service
+    networks:
+      - robo-net
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+# Define a rede que todos os serviços usarão
+networks:
+  robo-net:
+    driver: bridge
