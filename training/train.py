@@ -7,7 +7,7 @@ def start_training():
 
     results = model.train(
         device = '0',
-        data = 'rock-paper-scissors-14/data.yaml',
+        data = 'ClawAi/training/rock-paper-scissors-14/data.yaml',
 
         epochs = 50,
 
